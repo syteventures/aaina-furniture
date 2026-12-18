@@ -1,5 +1,7 @@
 # Aaina Furniture website
 
+Live site: https://aaina-furniture.vercel.app
+
 Multi-page showroom website: Home, Collections (plus one page per collection), Gallery, About and Visit.
 React 19 and Vite, with a small built-in router (no router library). Every page is pre-rendered to its own HTML file at build time.
 GSAP (ScrollTrigger) and Lenis load after the page is up.
