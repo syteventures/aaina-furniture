@@ -1,104 +1,139 @@
-import { useLayoutEffect } from 'react'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import Lenis from 'lenis'
+import { useEffect } from 'react'
+import { loadAnim } from './anim'
 import { setLenis } from './scroll'
 
-gsap.registerPlugin(ScrollTrigger)
-
-const EASE = 'expo.out'
+export const EASE = 'expo.out'
+export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * All motion lives here. Everything is applied only when the visitor has NOT asked
- * for reduced motion, and the page is fully visible without it.
- * Purposeful set: smooth scroll, hero opening, photo reveals, light parallax,
- * the intro sentence lighting up word by word, and section titles rising once.
+ * Motion rules: nothing here is needed to read the page. With reduced motion asked for,
+ * none of it runs and the CSS shows everything at rest (see "Motion" in styles.css).
+ * Opening animations above the fold are CSS keyframes; this file handles scroll and pointer.
  */
-export function useMotion() {
-  useLayoutEffect(() => {
-    const mm = gsap.matchMedia()
 
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
+/** Smooth scrolling for the whole site, driven by GSAP's ticker. */
+export function useSmooth() {
+  useEffect(() => {
+    if (still()) return
+    let stop = () => {}
+    let dead = false
+    loadAnim().then(({ gsap, ScrollTrigger, Lenis }) => {
+      if (dead) return
       const lenis = new Lenis({ lerp: 0.09, smoothWheel: true })
       setLenis(lenis)
       lenis.on('scroll', ScrollTrigger.update)
       const tick = (t) => lenis.raf(t * 1000)
       gsap.ticker.add(tick)
       gsap.ticker.lagSmoothing(0)
+      stop = () => { gsap.ticker.remove(tick); lenis.destroy(); setLenis(null) }
+    })
+    return () => { dead = true; stop() }
+  }, [])
+}
 
-      document.documentElement.classList.add('motion')
+/** Per page: pinned scenes (collection carousel), reveals, drift, lean and word light-up. */
+export function useReveal(ref) {
+  useEffect(() => {
+    if (still()) return
+    let ctx = null
+    let dead = false
+    loadAnim().then(({ gsap, ScrollTrigger }) => {
+      if (dead || !ref.current) return
+      const once = (el) => ({ trigger: el, start: "top 90%", once: true })
+      const off = []
+      ctx = gsap.context(() => {
+        // Pinned scenes first, so everything below them is measured with their pin space.
+        gsap.utils.toArray("[data-wheel]").forEach((sec) => {
+          const spin = sec.querySelector(".wheel__pre")
+          const ring = sec.querySelector(".wheel__ring")
+          const items = Array.from(sec.querySelectorAll(".wheel__item"))
+          const name = sec.querySelector("[data-wheel-name]")
+          const line = sec.querySelector("[data-wheel-line]")
+          const n = items.length
+          const step = 360 / n
+          let on = 0
+          // Only the photo in front and its two neighbours take clicks; the ones turned edge-on are too thin to aim at.
+          const aim = (i) => items.forEach((el, j) => { const d = Math.abs(j - i); el.inert = Math.min(d, n - d) > 1 })
+          aim(0)
+          const pick = () => {
+            const r = gsap.getProperty(spin, "rotationY") + gsap.getProperty(ring, "rotationY")
+            const i = ((Math.round(r / step) % n) + n) % n
+            if (i === on) return
+            items[on].classList.remove("is-on")
+            items[i].classList.add("is-on")
+            on = i
+            aim(i)
+            name.textContent = items[i].dataset.name
+            line.textContent = items[i].dataset.line
+            gsap.fromTo([name, line], { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, ease: EASE, stagger: 0.05, overwrite: true })
+          }
+          // Already turning as it comes into view, then pinned while it turns through every collection.
+          gsap.fromTo(spin, { rotationY: -step * 1.5 }, { rotationY: 0, ease: "none", onUpdate: pick, scrollTrigger: { trigger: sec, start: "top bottom", end: "top top", scrub: 0.8 } })
+          gsap.to(ring, { rotationY: step * (n - 1), ease: "none", onUpdate: pick, scrollTrigger: { trigger: sec, start: "top top", end: () => "+=" + innerHeight * 2.2, pin: true, scrub: 0.8, snap: { snapTo: 1 / (n - 1), duration: { min: 0.2, max: 0.6 }, delay: 0.1, ease: "power2.inOut" }, invalidateOnRefresh: true } })
+        })
 
-      // Hero opening: the arch opens like a mirror being uncovered.
-      const tl = gsap.timeline({ defaults: { ease: EASE }, onComplete: () => gsap.set('.hero .t', { overflow: 'visible', paddingRight: 0 }) })
-      tl.from('.hero .t > span', { yPercent: 115, duration: 1.3, stagger: 0.12 }, 0.1)
-        .fromTo('.hero .arch__clip', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.5 }, 0)
-        .from('.hero .arch__clip .photo__media', { scale: 1.25, duration: 1.8 }, 0)
-        .from('.hero [data-hero-in]', { opacity: 0, y: 18, duration: 1, stagger: 0.08 }, 0.7)
-
-      // Photo reveals
-      gsap.utils.toArray('[data-reveal]').forEach((el) => {
-        const media = el.querySelector('.photo__media')
-        gsap.fromTo(
-          el,
-          { clipPath: 'inset(0 0 100% 0)' },
-          {
-            clipPath: 'inset(0 0 0% 0)',
-            duration: 1.3,
-            ease: EASE,
-            scrollTrigger: { trigger: el, start: 'top 90%', once: true },
-          },
-        )
-        if (media && !el.hasAttribute('data-parallax')) {
-          gsap.fromTo(media, { scale: 1.18 }, {
-            scale: 1,
-            duration: 1.8,
-            ease: EASE,
-            scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+        gsap.utils.toArray("[data-reveal]").forEach((el) => {
+          // When done, the clip is handed back to CSS so hover frames can use it.
+          const done = () => { el.classList.add("is-in"); gsap.set(el, { clearProps: "clipPath" }) }
+          gsap.fromTo(el, { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 1.2, ease: EASE, scrollTrigger: once(el), onComplete: done })
+          const media = el.querySelector(".photo__media")
+          if (media && !el.hasAttribute("data-parallax")) gsap.fromTo(media, { scale: 1.15 }, { scale: 1, duration: 1.6, ease: EASE, scrollTrigger: once(el) })
+        })
+        gsap.utils.toArray("[data-parallax] .photo__media").forEach((m) => {
+          gsap.fromTo(m, { yPercent: -5 }, { yPercent: 5, ease: "none", scrollTrigger: { trigger: m.parentElement, start: "top bottom", end: "bottom top", scrub: true } })
+        })
+        gsap.utils.toArray("[data-rise]").forEach((el) => {
+          gsap.fromTo(el, { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 1, ease: EASE, scrollTrigger: { trigger: el, start: "top 92%", once: true } })
+        })
+        // Alternate columns of a photo index drift at a second speed.
+        gsap.utils.toArray("[data-drift]").forEach((el) => {
+          gsap.to(el, { yPercent: -100 * el.dataset.drift, ease: "none", scrollTrigger: { trigger: el, start: "top bottom", end: "bottom top", scrub: true } })
+        })
+        // Words light up one by one. Colour, not opacity, so unlit words still pass 3:1.
+        gsap.utils.toArray("[data-words]").forEach((el) => {
+          const dark = el.dataset.words === "dark"
+          gsap.fromTo(el.querySelectorAll(".w"), { color: dark ? "#6d807a" : "#86817a" }, { color: dark ? "#f4efe6" : "#18150f", stagger: 0.12, ease: "none", scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 55%", scrub: true } })
+        })
+        // 3D tilt under the pointer, with a soft highlight that follows it (mouse only).
+        if (window.matchMedia("(hover: hover)").matches) {
+          gsap.utils.toArray("[data-tilt]").forEach((el) => {
+            gsap.set(el, { transformPerspective: 900 })
+            const rx = gsap.quickTo(el, "rotationX", { duration: 0.6, ease: "power3" })
+            const ry = gsap.quickTo(el, "rotationY", { duration: 0.6, ease: "power3" })
+            const move = (e) => {
+              const b = el.getBoundingClientRect()
+              const x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height
+              ry((x - 0.5) * 12)
+              rx((0.5 - y) * 12)
+              el.style.setProperty("--gx", x * 100 + "%")
+              el.style.setProperty("--gy", y * 100 + "%")
+            }
+            const leave = () => { rx(0); ry(0) }
+            el.addEventListener("pointermove", move)
+            el.addEventListener("pointerleave", leave)
+            off.push(() => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave) })
           })
         }
-      })
-
-      // Gentle parallax inside the frame
-      gsap.utils.toArray('[data-parallax] .photo__media').forEach((media) => {
-        gsap.fromTo(media, { yPercent: -5 }, {
-          yPercent: 5,
-          ease: 'none',
-          scrollTrigger: { trigger: media.parentElement, start: 'top bottom', end: 'bottom top', scrub: true },
-        })
-      })
-
-      // Text rising once
-      gsap.utils.toArray('[data-rise]').forEach((el) => {
-        gsap.from(el, {
-          opacity: 0,
-          y: 32,
-          duration: 1.1,
-          ease: EASE,
-          scrollTrigger: { trigger: el, start: 'top 88%', once: true },
-        })
-      })
-
-      // Intro sentence lights up word by word, tied to scroll
-      const words = gsap.utils.toArray('[data-words] .w')
-      if (words.length) {
-        gsap.fromTo(words, { opacity: 0.16 }, {
-          opacity: 1,
-          stagger: 0.12,
-          ease: 'none',
-          scrollTrigger: { trigger: '[data-words]', start: 'top 82%', end: 'bottom 52%', scrub: true },
-        })
-      }
-
+        // Photo grids lean a little with scroll speed and settle when scrolling stops.
+        const lean = gsap.utils.toArray("[data-skew]")
+        if (lean.length) {
+          const set = gsap.quickSetter(lean, "skewY", "deg")
+          const clamp = gsap.utils.clamp(-3.5, 3.5)
+          const proxy = { s: 0 }
+          ScrollTrigger.create({
+            onUpdate: (self) => {
+              const s = clamp(self.getVelocity() / -450)
+              if (Math.abs(s) > Math.abs(proxy.s)) {
+                proxy.s = s
+                gsap.to(proxy, { s: 0, duration: 0.8, ease: "power3", overwrite: true, onUpdate: () => set(proxy.s) })
+              }
+            },
+          })
+        }
+        return () => off.forEach((f) => f())
+      }, ref)
       requestAnimationFrame(() => ScrollTrigger.refresh())
-
-      return () => {
-        gsap.ticker.remove(tick)
-        lenis.destroy()
-        setLenis(null)
-        document.documentElement.classList.remove('motion')
-      }
     })
-
-    return () => mm.revert()
-  }, [])
+    return () => { dead = true; ctx?.revert() }
+  }, [ref])
 }

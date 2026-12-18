@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Aaina Furniture: brand sheet</title>
+<style>
+@font-face{font-family:'Instrument Serif';src:url(fonts/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:'Instrument Serif';font-style:italic;src:url(fonts/instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:'Hanken Grotesk';font-weight:100 900;src:url(fonts/hanken-grotesk-latin-wght-normal.woff2)}
+@font-face{font-family:'Tiro Aaina';src:url(fonts/tiro-aaina.woff2)}
+*{margin:0;box-sizing:border-box}
+body{width:1600px;background:#F1ECE2;color:#16231F;font-family:'Hanken Grotesk',sans-serif;font-size:17px;line-height:1.5}
+.top{display:grid;grid-template-columns:1fr 1fr;min-height:620px}
+.cell{display:grid;place-items:center;padding:60px;position:relative}
+.cell small{position:absolute;left:40px;bottom:28px;font-size:14px;opacity:.7}
+.green{background:#173A31;color:#F1ECE2}
+h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:120px;line-height:.9;letter-spacing:-.02em}
+h1 em{color:#A4532A}
+.intro{display:grid;grid-template-columns:7fr 5fr;gap:60px;padding:90px 60px 70px;align-items:end}
+.intro p{max-width:46ch}
+.row{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgb(22 35 31/.16)}
+.row>div{padding:40px;min-height:260px;display:grid;align-content:space-between;gap:20px;border-right:1px solid rgb(22 35 31/.16)}
+.sw{height:120px;border-radius:999px 999px 0 0}
+.lbl{font-weight:600}.hex{opacity:.7;font-size:15px}
+.type{display:grid;grid-template-columns:7fr 5fr;gap:60px;padding:80px 60px;border-top:1px solid rgb(22 35 31/.16)}
+.big{font-family:'Instrument Serif',serif;font-size:150px;line-height:.85;letter-spacing:-.02em}
+.big em{color:#A4532A}
+.small{display:grid;gap:24px;align-content:end}
+.small b{font-family:'Instrument Serif';font-weight:400;font-size:40px;line-height:1}
+.marks{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid rgb(22 35 31/.16)}
+.marks>div{display:grid;place-items:center;height:260px;border-right:1px solid rgb(22 35 31/.16)}
+.ghost{font-family:'Tiro Aaina';font-size:140px;color:transparent;-webkit-text-stroke:1.5px #A4532A;line-height:1}
+</style></head><body>
+<div class="top">
+  <div class="cell"><img src="logo-horizontal.svg" width="480" alt="Aaina Furniture logo"><small>Horizontal lockup on bone</small></div>
+  <div class="cell green"><img src="logo-horizontal-reversed.svg" width="480" alt=""><small>Reversed on lacquer green</small></div>
+</div>
+<div class="intro">
+  <h1>Lacquer <em>and</em> bone</h1>
+  <p>Aaina means mirror. The mark is an arched mirror frame on a floor line, holding a carved serif A and a copper glint. Deep bottle green, warm bone paper and one copper accent.</p>
+</div>
+<div class="row">
+  <div><div class="sw" style="background:#F1ECE2;box-shadow:inset 0 0 0 1px rgb(22 35 31/.2)"></div><div><div class="lbl">Bone</div><div class="hex">#F1ECE2 page ground</div></div></div>
+  <div><div class="sw" style="background:#173A31"></div><div><div class="lbl">Lacquer green</div><div class="hex">#173A31 brand blocks</div></div></div>
+  <div><div class="sw" style="background:#A4532A"></div><div><div class="lbl">Copper</div><div class="hex">#A4532A accent, #DE9C6B on green</div></div></div>
+  <div><div class="sw" style="background:#16231F"></div><div><div class="lbl">Green black</div><div class="hex">#16231F text, #0F2621 night green</div></div></div>
+</div>
+<div class="type">
+  <div class="big">The <em>collections</em></div>
+  <div class="small"><b>Instrument Serif</b><p>Display, roman and italic. Large, tight and calm; the italic is copper and used for one word.</p><b style="font-family:'Hanken Grotesk';font-size:28px;font-weight:600">Hanken Grotesk</b><p>Text and buttons, 400 to 600.</p></div>
+</div>
+<div class="marks">
+  <div><img src="logo-mark.svg" width="120" alt=""></div>
+  <div class="green" style="background:#173A31"><img src="logo-mark-reversed.svg" width="120" alt=""></div>
+  <div><img src="logo-mark-one-colour.svg" width="120" alt=""></div>
+  <div><img src="favicon.svg" width="96" alt=""><img src="favicon.svg" width="32" alt="" style="margin-top:-60px"></div>
+  <div><span class="ghost">आईना</span></div>
+</div>
+</body></html>

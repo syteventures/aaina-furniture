@@ -1,37 +1,37 @@
-import { useMotion } from './lib/motion'
+import { useEffect, useRef } from 'react'
+import { Router, usePath } from './lib/router'
+import { match } from './routes'
+import { useSmooth, useReveal } from './lib/motion'
 import Nav from './components/Nav'
-import Hero from './components/Hero'
-import Intro from './components/Intro'
-import CategoryNav from './components/CategoryNav'
-import Collections from './components/Collections'
-import Gallery from './components/Gallery'
-import Rooms from './components/Rooms'
-import About from './components/About'
-import Trust from './components/Trust'
-import Showroom from './components/Showroom'
-import Contact from './components/Contact'
+import Cta from './components/Cta'
+import Footer from './components/Footer'
 import MobileBar from './components/MobileBar'
+import Lightbox from './components/Lightbox'
 
-export default function App() {
-  useMotion()
+function Page({ children }) {
+  const ref = useRef(null)
+  useReveal(ref)
+  return <div ref={ref}>{children}</div>
+}
+
+function Shell() {
+  const path = usePath()
+  const { page: P, params, title } = match(path)
+  useSmooth()
+  useEffect(() => { document.title = title }, [title])
   return (
     <>
       <Nav />
-      <main id="main">
-        <Hero />
-        <Intro />
-        <div className="collections">
-          <CategoryNav />
-          <Collections />
-        </div>
-        <Gallery />
-        <Rooms />
-        <About />
-        <Trust />
-        <Showroom />
+      <main id="main" tabIndex={-1}>
+        <Page key={path}><P params={params} />{path !== '/visit' && <Cta />}</Page>
       </main>
-      <Contact />
+      <Footer />
       <MobileBar />
+      <Lightbox />
     </>
   )
+}
+
+export default function App({ path }) {
+  return <Router path={path}><Shell /></Router>
 }

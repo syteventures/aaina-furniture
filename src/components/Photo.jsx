@@ -1,65 +1,43 @@
-import { slots } from '../data/slots'
-import { site } from '../data/site'
+import { photo } from '../data/photos'
+import { category } from '../data/site'
 import { sourcesFor } from '../lib/images'
-
-const TONES = ['sand', 'clay', 'cream', 'walnut']
-const toneFor = (key) => {
-  let h = 0
-  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return TONES[h % TONES.length]
-}
+import { openLightbox } from '../lib/lightbox'
 
 /**
- * A photograph slot. Shows the real photo if one exists in src/images, otherwise a
- * quiet tonal placeholder that keeps the exact crop of the final layout.
+ * One photograph. `ratio` crops it (width / height); without it the whole photo shows.
+ * Photos that belong to a collection open in the viewer unless open={false}.
  */
-export default function Photo({
-  slot,
-  alt,
-  ratio,
-  ratioMobile,
-  sizes = '100vw',
-  eager = false,
-  reveal = false,
-  parallax = false,
-  className = '',
-  tone,
-}) {
-  const meta = slots[slot]
-  if (!meta) throw new Error(`Unknown photo slot: ${slot}`)
-  const r = ratio || meta.ratio
-  const [rw, rh] = r.split('/').map(Number)
+export default function Photo({ slot, ratio, sizes = '100vw', eager = false, reveal = false, parallax = false, open = true, tilt = false, className = '', style, children }) {
+  const p = photo(slot)
+  if (!p) throw new Error(`Unknown photo: ${slot}`)
   const src = sourcesFor(slot)
-  const label = alt || meta.alt
-  const style = { '--r': r, '--rn': rw / rh }
-  if (ratioMobile) style['--rm'] = ratioMobile
+  const c = p.cat && category(p.cat)
+  const canOpen = open && c && src
+
+  const show = (e) => {
+    const figure = e.currentTarget.closest('.photo')
+    openLightbox({ alt: p.alt, caption: c.name, ask: c.one, figure, img: figure.querySelector('img'), hi: src.src, trigger: e.currentTarget })
+  }
 
   return (
     <figure
       className={`photo ${className}`}
-      style={style}
+      style={{ '--r': ratio || p.ar, ...style }}
       data-reveal={reveal ? '' : undefined}
       data-parallax={parallax ? '' : undefined}
+      data-view={canOpen ? '' : undefined}
+      data-tilt={tilt ? '' : undefined}
     >
       <div className="photo__media">
         {src ? (
-          <img
-            src={src.src}
-            srcSet={src.srcSet}
-            sizes={sizes}
-            width={1600}
-            height={Math.round((1600 * rh) / rw)}
-            alt={label}
-            loading={eager ? 'eager' : 'lazy'}
-            decoding="async"
-            fetchPriority={eager ? 'high' : undefined}
-          />
+          <img src={src.src} srcSet={src.srcSet} sizes={sizes} width={p.w} height={p.h} alt={p.alt}
+            loading={eager ? 'eager' : 'lazy'} decoding={eager ? 'sync' : 'async'} fetchPriority={eager ? 'high' : undefined} />
         ) : (
-          <div className={`ph ph--${tone || toneFor(slot)}`} role="img" aria-label={label}>
-            {site.showSlotLabels && <span>{slot}</span>}
-          </div>
+          <div className="ph" role="img" aria-label={p.alt} />
         )}
       </div>
+      {children}
+      {canOpen && <button type="button" className="photo__open" onClick={show} aria-label={`View larger: ${p.alt}`} />}
     </figure>
   )
 }

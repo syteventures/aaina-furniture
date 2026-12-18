@@ -1,6 +1,8 @@
 # Aaina Furniture website
 
-Single-page showroom website. React 19, Vite, GSAP (ScrollTrigger) and Lenis smooth scrolling.
+Multi-page showroom website: Home, Collections (plus one page per collection), Gallery, About and Visit.
+React 19 and Vite, with a small built-in router (no router library). Every page is pre-rendered to its own HTML file at build time.
+GSAP (ScrollTrigger) and Lenis load after the page is up.
 Fonts are self-hosted (Instrument Serif, Hanken Grotesk). No ecommerce, no backend.
 
 ## Run it
@@ -8,72 +10,61 @@ Fonts are self-hosted (Instrument Serif, Hanken Grotesk). No ecommerce, no backe
 ```bash
 npm install
 npm run dev        # local preview
-npm run build      # production build into dist/
+npm run build      # production build into dist/ (client, server render, then one HTML file per page)
+npm run preview    # serve dist/ locally
 ```
 
 ## 1. Add the real facts (one file)
 
 Open `src/data/site.js`. Fill in `phone`, `whatsapp` (digits only, with country code), `address`, `hours`,
 `mapsEmbed` / `mapsLink` and `social`. Every WhatsApp and Call button on the page uses these.
-Until then the showroom section shows clearly marked `[ADD: ...]` notes.
-`reviews` stays empty until you have genuine customer words; the section is hidden while it is empty.
+Until then the Visit page shows clearly marked `[ADD: ...]` notes, and WhatsApp buttons lead to the Visit page.
+`reviews` stays empty until you have genuine customer words; the block on the About page is hidden while it is empty.
+Set `url` to the real domain before launch (used for canonical links and `sitemap.xml`, and in `public/robots.txt`).
 
 ## 2. Photos
 
-All 29 slots are already filled with photos from the WhatsApp zips (cropped copies are in `photos-original/`). To swap one, replace the file of the same name and run `npm run images`.
+All 29 photos are listed in `src/data/photos.js`: file name, collection, size and alt text. Collection pages and the gallery read from that list, so a photo added there appears in the right places on its own.
 
-### How it works
+To add or swap a photo:
+1. Put it in `photos-original/` (e.g. `sofas-4.jpg`) and run `npm run images`. That applies the shared colour grade and writes 480, 800 and 1600 px WebP files to `src/images/`.
+2. Add a line to `src/data/photos.js` with its collection, pixel size and a plain description.
 
-1. Put each photo in `photos-original/`, named exactly after its slot (table below), e.g. `sofas-main.jpg`.
-2. Run `npm run images`. It creates optimised 800 px and 1600 px WebP files in `src/images/`.
-3. Run `npm run dev` or `npm run build`. Filled slots show your photo, empty slots keep a quiet placeholder.
-
-Photos are cropped to the shown ratio automatically (centre crop), so shoot a little loose around the furniture.
-When all photos are in, set `showSlotLabels: false` in `src/data/site.js`.
+Photos are never cropped in the collection grids and gallery (justified rows keep every photo whole). Cards and page headers crop to 4:5.
+`photos-original/_backup/` keeps untouched originals of any photo that was trimmed (chairs-3 had black bars).
 
 Logo: put `logo.svg` or `logo.png` in `photos-original/` and run `npm run images`. Until then an AF monogram in an arch is used.
 
-| Slot name | Crop (w/h) | What goes there |
-|---|---|---|
-| `hero-main` | 2/3 | Portrait. Your strongest room or piece. Shown in an arch. |
-| `intro-detail` | 4/5 | Portrait detail: fabric, wood grain or a handle. |
-| `sofas-main` | 4/5 | Portrait sofa photo. |
-| `sofas-detail` | 1/1 | Square close-up. |
-| `beds-wide` | 16/9 | Wide landscape bed photo, full width. |
-| `dining-main` | 4/5 | Portrait dining table with chairs. |
-| `dining-detail` | 1/1 | Square close-up. |
-| `chairs-1` | 3/4 | Portrait chair photo. |
-| `chairs-2` | 3/4 | Portrait chair photo. |
-| `chairs-3` | 3/4 | Portrait chair photo. |
-| `wardrobes-main` | 2/3 | Tall portrait wardrobe. Shown in an arch. |
-| `wardrobes-detail` | 1/1 | Square close-up of doors or handles. |
-| `cupboards-wide` | 3/2 | Landscape cupboard photo. |
-| `cupboards-detail` | 4/5 | Portrait detail. |
-| `gallery-1` | 4/5 | Gallery. Any category. |
-| `gallery-2` | 1/1 | Gallery. |
-| `gallery-3` | 3/4 | Gallery. |
-| `gallery-4` | 16/10 | Gallery, landscape. |
-| `gallery-5` | 4/5 | Gallery. |
-| `gallery-6` | 3/4 | Gallery. |
-| `gallery-7` | 1/1 | Gallery. |
-| `gallery-8` | 4/5 | Gallery. |
-| `gallery-9` | 16/10 | Gallery, landscape. |
-| `room-living` | 16/10 | Wide living room scene (showroom or a customer home with permission). |
-| `room-bedroom` | 16/10 | Wide bedroom scene. |
-| `room-dining` | 16/10 | Wide dining scene. |
-| `about-1` | 4/5 | Portrait showroom interior or the shopfront. |
-| `showroom-1` | 3/2 | Landscape showroom or shopfront photo. |
-| `contact-wide` | 21/9 | Very wide, closing image. Showroom interior or shopfront. |
-
 ## Structure
 
-- `src/components/` one component per section (Hero, Intro, CategoryNav, Collections, Gallery, Rooms, About, Trust, Showroom, Contact)
-- `src/data/site.js` facts and category copy, `src/data/slots.js` photo slots
-- `src/lib/motion.js` all GSAP and Lenis motion. Everything is skipped when the visitor prefers reduced motion.
-- `src/styles.css` the whole design system
+- `src/routes.js` every page, its URL, title and description
+- `src/pages/` one file per page, each loaded only when needed
+- `src/components/` shared parts: Nav, Hero (the 3D showroom walk), Wheel (the 3D collection carousel), Cards, Plates (photo index), PageHead (page header), Cta (closing invitation), Photo, Lightbox, Footer
+- `src/lib/router.jsx` the router: History API, view transitions between pages, scroll restored on Back
+- `src/lib/motion.js` smooth scroll, the pinned carousel, reveals, drift, lean, photo tilt and word light-up; `src/lib/anim.js` loads GSAP and Lenis lazily
+- `src/lib/showroom3d.js` the hero scene (three.js, loaded only after the page is up)
+- `src/entry-server.jsx` and `scripts/prerender.mjs` write `dist/<page>.html`, `404.html` and `sitemap.xml`
+- `src/styles.css` the whole design system (12-column grid on desktop)
+- `vercel.json` clean URLs (`/about` serves `about.html`) and long caching for hashed assets
+
+## Look and logo
+
+The design direction, colours, type and logo rules are in `DESIGN-DIRECTION.md`. Logo files (SVG, light, reversed and one-colour versions, plus the favicon) are in `brand/`; open `brand/index.html` or `brand/brand-sheet.png` for the brand sheet.
+
+## Screens, motion and interaction
+
+- **Screen lock.** Laptops and PCs (1024 px and up) are drawn at 1440 px wide and scale as one picture: the root font size is `100vw / 1440 * 16` and everything is in rem, so 1280 to 2560 screens all show the same composition. Phones (under 768 px) are drawn at 390 px and scale the same way. See the top of `src/styles.css`.
+- **Grid.** Desktop is a 12-column grid; every block starts and ends on a column line. Phones and tablets stack in one column.
+- **The hero walk.** A showroom hall at night with the owner's photos in frames down both sides. Scrolling walks you down it; pointing at a photo swings it towards you and clicking opens its collection. A still photo of a room sits underneath and is what loads first; three.js arrives after the page is up.
+- **Collection carousel.** Twelve photos standing in a circle with floor reflections. It turns left to right while you scroll, settles on one photo at a time, and the name below follows it.
+- **Photo tilt.** On a mouse or trackpad, photos tilt a few degrees towards the pointer and catch a soft light.
+- **Page changes.** The old page drops back in depth and the new one slides up over it (View Transitions API).
+- **Photo viewer.** Collection and gallery photos open in a full view with an "Ask about this on WhatsApp" button.
+- **Speed.** The opening animations above the fold are CSS, so nothing waits for JavaScript. Each page's HTML preloads its main photo, the display font and its own code.
+- Everything respects reduced motion: the hero stays a still photo, the carousel lies flat as a grid, and the page is complete with no animation.
 
 ## Notes
 
-- Categories (sofas, beds, dining tables, chairs, wardrobes, cupboards) are the brief's suggestions. Edit `categories` in `site.js` and the matching blocks in `Collections.jsx` if the showroom sells something different.
+- Categories (sofas, beds, dining tables, chairs, wardrobes, cupboards) are the brief's suggestions. Edit `categories` in `site.js` (and the photo list in `photos.js`) if the showroom sells something different.
 - The About text says "furniture showroom and wholesale dealer" because that is what the visiting card says. Change it if that is not right.
 - Add an `og:image` tag in `index.html` once a share photo exists.
