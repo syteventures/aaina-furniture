@@ -40,9 +40,13 @@ export default function Visit() {
               <p>
                 {hasPhone() && <a href={telHref()}>{site.phone}</a>}
                 {hasPhone() && hasWhatsApp() && <br />}
-                {hasWhatsApp() && <a href={waHref()} target="_blank" rel="noopener">Message on WhatsApp</a>}
+                {hasWhatsApp() && <a href={waHref()} target="_blank" rel="noopener">WhatsApp {site.whatsappShown}</a>}
               </p>
             ) : <p><Add>phone and WhatsApp number</Add></p>}
+          </div>
+          <div className="fact">
+            <h2>Paying</h2>
+            <p>All credit cards accepted.<br />0% interest EMI through Bajaj Finserv.</p>
           </div>
         </div>
         {site.mapsEmbed && (

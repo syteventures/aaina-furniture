@@ -1,110 +1,114 @@
 import { useEffect, useRef, useState } from 'react'
 import Act from './Act'
-import { Link, navigate } from '../lib/router'
+import { Link } from '../lib/router'
 import { photo } from '../data/photos'
 import { category, waHref } from '../data/site'
-import { sourcesFor, urlFor } from '../lib/images'
+import { sourcesFor } from '../lib/images'
 import { still } from '../lib/motion'
-import { loadAnim } from '../lib/anim'
-
-/** The photos standing down the hall, alternating left and right, every collection twice. */
-const HALL = ['gallery-6', 'gallery-1', 'dining-main', 'chairs-1', 'hero-main', 'cupboards-detail', 'sofas-main', 'room-bedroom', 'dining-detail', 'chairs-3', 'wardrobes-main', 'cupboards-wide']
-const STILL = 'room-living'
 
 /**
- * The opening. First paint is a still photo of a room with the headline. Once the page is
- * up (on phones, at the first touch), it becomes a 3D walk through the showroom: scrolling
- * moves you down the hall for a short while, then the page carries on as normal.
- * Reduced motion, no WebGL, or arriving already scrolled: the still photo stays.
+ * Even slots run down the left half of the diptych, odd slots up the right; a phone shows slot 1
+ * first. Each uses its graded <slot>-hero file (studio backdrop and cinematic grade, made from the
+ * owner's photo; see photos-refined/), falling back to the plain photo.
+ */
+const SLIDES = ['wardrobes-main', 'chairs-3', 'gallery-6', 'cupboards-detail', 'hero-main', 'dining-detail', 'bed-channel-oak', 'chairs-2']
+const SIZES = '(min-width: 1024px) 50vw, 100vw'
+const HOLD = 4800
+/** Where to hold a crop when the half is a different shape from the photo. */
+const FOCUS = { 'wardrobes-main': '50% 78%', 'bed-channel-oak': '30% 50%' }
+
+/**
+ * The opening, a diptych in the manner of a showroom window: two photos side by side, and the
+ * halves change in turn, the left one wiping down and the right one wiping up, like a reflection
+ * (aaina is a mirror). A phone shows one photo at a time. The name runs the full width below.
+ * Slide states count back from the newest: on (wiping in), near (the other half, or on a phone the
+ * one being covered), far (being covered in its half on a wide screen).
+ * It pauses off screen, in a hidden tab, on the Pause button, and never plays with reduced motion.
  */
 export default function Hero() {
   const root = useRef(null)
-  const canvas = useRef(null)
-  const copy = useRef(null)
-  const [on, setOn] = useState(false)
-  const [focus, setFocus] = useState(0)
+  const imgs = useRef([])
+  const [at, setAt] = useState(1)
+  const [moved, setMoved] = useState(false)
+  const [more, setMore] = useState(false)
+  const [held, setHeld] = useState(false)
+  const [calm, setCalm] = useState(false)
+  const [seen, setSeen] = useState(true)
+  const [hidden, setHidden] = useState(false)
+  const n = SLIDES.length
 
   useEffect(() => {
-    if (still()) return
-    const small = window.matchMedia('(max-width: 767px)').matches
-    let dead = false
-    let started = false
-    let scene = null
-    let st = null
-    const start = () => {
-      if (dead || started || window.scrollY > 40) return
-      started = true
-      Promise.all([import('../lib/showroom3d'), loadAnim()]).then(([{ createShowroom }, { ScrollTrigger }]) => {
-        if (dead || !canvas.current) return
-        scene = createShowroom(canvas.current, HALL.map((s) => ({ src: urlFor(s, '800'), ar: photo(s).ar })), {
-          onFocus: setFocus,
-          onPick: (i) => navigate(`/collections/${photo(HALL[i]).cat}`),
-        })
-        scene.ready.then(() => {
-          if (dead) return
-          setOn(true)
-          // Measure after React has made the header tall.
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (dead) return
-            st = ScrollTrigger.create({
-              // The hall is a sticky stage inside a taller header (CSS), so nothing is moved in the page.
-              trigger: root.current, start: 'top top', end: 'bottom bottom', refreshPriority: 1,
-              onUpdate: (s) => {
-                scene.setProgress(s.progress)
-                const k = Math.min(s.progress * 4, 1)
-                if (copy.current) { copy.current.style.opacity = 1 - k; copy.current.style.transform = `translateY(${-k * 3}rem)` }
-                root.current?.style.setProperty('--shade', 1 - k)
-              },
-            })
-            ScrollTrigger.refresh()
-          }))
-        })
-      }).catch(() => {}) // no WebGL: the still photo stays
-    }
-    // Desktops: once the page is idle. Phones: at the first touch, or after a few seconds.
-    const idle = 'requestIdleCallback' in window
-    const id = small ? setTimeout(start, 3500) : idle ? requestIdleCallback(start, { timeout: 1200 }) : setTimeout(start, 600)
-    const evs = ['touchstart', 'pointerdown', 'keydown']
-    if (small) evs.forEach((e) => window.addEventListener(e, start, { once: true, passive: true }))
+    setCalm(still())
+    const load = () => setTimeout(() => setMore(true), 400)
+    if (document.readyState === 'complete') load()
+    else window.addEventListener('load', load, { once: true })
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting))
+    io.observe(root.current)
+    const vis = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', vis)
     return () => {
-      dead = true
-      small || !idle ? clearTimeout(id) : cancelIdleCallback(id)
-      evs.forEach((e) => window.removeEventListener(e, start))
-      st?.kill()
-      scene?.destroy()
+      window.removeEventListener('load', load)
+      io.disconnect()
+      document.removeEventListener('visibilitychange', vis)
     }
   }, [])
 
-  const p = photo(HALL[focus])
-  const c = category(p.cat)
-  const s = sourcesFor(STILL)
+  const play = more && !held && !calm && seen && !hidden
+
+  // Moves on after the hold, but only once the next photo has loaded, so a half never wipes onto nothing.
+  useEffect(() => {
+    if (!play) return
+    let live = true
+    const t = setTimeout(() => {
+      const i = (at + 1) % n
+      const go = () => { if (live) { setMoved(true); setAt(i) } }
+      const im = imgs.current[i]
+      if (im && !im.complete) im.addEventListener('load', go, { once: true })
+      else go()
+    }, HOLD)
+    return () => { live = false; clearTimeout(t) }
+  }, [play, at, n])
+
+  const state = ['is-on', 'is-near', 'is-far']
 
   return (
-    <header ref={root} className={`hero dark${on ? ' is-3d' : ''}`}>
-      <div className="hero__stage">
-        <div className="hero__media">
-          <img className="hero__still" src={s.src} srcSet={s.srcSet} sizes="100vw" alt=""
-            width={photo(STILL).w} height={photo(STILL).h} fetchPriority="high" decoding="sync" />
-          <canvas ref={canvas} className="hero__gl" aria-hidden="true" />
-        </div>
+    <header ref={root} className={`hero dark${held || !seen || hidden ? ' is-paused' : ''}${moved ? '' : ' is-start'}`}>
+      <div className="hero__show" role="region" aria-roledescription="slideshow" aria-label="Photos from the collections">
+        {SLIDES.map((slot, i) => {
+          const p = photo(slot)
+          const c = category(p.cat)
+          const s = sourcesFor(`${slot}-hero`) || sourcesFor(slot)
+          const d = (at - i + n) % n
+          const on = d === 0
+          return (
+            <figure key={slot} className={`hero__slide hero__slide--${i % 2 ? 'b' : 'a'} ${state[d] || ''}`} aria-hidden={on ? undefined : true}>
+              {(i < 2 || more) && (
+                <img ref={(el) => { imgs.current[i] = el }} src={s.src} srcSet={s.srcSet} sizes={SIZES} alt={p.alt}
+                  width={p.w} height={p.h} style={FOCUS[slot] && { objectPosition: FOCUS[slot] }} {...(i === 1 ? { fetchPriority: 'high' } : i === 0 ? {} : { decoding: 'async' })} />
+              )}
+              <figcaption className="hero__cap">
+                <Link to={`/collections/${c.id}`} tabIndex={on ? undefined : -1}>{c.name}</Link>
+                <span>{p.alt}</span>
+              </figcaption>
+            </figure>
+          )
+        })}
+      </div>
 
-        <div ref={copy} className="hero__in wrap">
-          <p className="kicker rise">Aaina Furniture, showroom and wholesale</p>
-          <h1 className="hero__t rise rise--2">
-            Furniture you can sit on, open and measure <em>before</em> it comes home.
-          </h1>
-          <p className="hero__ways rise rise--3">
+      <div className="hero__in">
+        <div className="hero__row rise rise--2">
+          <p className="hero__lede">Wooden and steel furniture, on show in Kondhwa, Pune.</p>
+          <p className="hero__ways">
             <Link className="btn" to="/collections">See the collections</Link>
-            <Act className="btn btn--line" href={waHref()}>Message us on WhatsApp</Act>
+            <Act className="btn btn--line hero__wa" href={waHref()}>Message us on WhatsApp</Act>
+            {!calm && (
+              <button type="button" className="hero__hold" onClick={() => setHeld((h) => !h)} aria-label={held ? 'Play the slideshow' : 'Pause the slideshow'}>
+                {held ? 'Play' : 'Pause'}
+              </button>
+            )}
           </p>
         </div>
-
-        {on && (
-          <div className="hero__hud" aria-hidden="true">
-            <p className="hero__now"><span className="hero__cat">{c.name}</span><span>{p.alt}</span></p>
-            <p className="hero__hint">Scroll to walk through the showroom.<span className="hero__click"> Click a photo to open its collection.</span></p>
-          </div>
-        )}
+        <h1 className="hero__t"><span>Aaina</span> <span>Furniture</span></h1>
       </div>
     </header>
   )

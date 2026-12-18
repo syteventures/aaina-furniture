@@ -14,13 +14,15 @@ export default function Gallery() {
       <PageHead kicker="From the showroom floor" title="The gallery">
         <p>Every photo from the showroom. Open one to see it larger or to ask about it on WhatsApp.</p>
       </PageHead>
-      <section className="wrap sec sec--top" aria-label="Photos">
+      <section className="gallery dark" aria-label="Photos">
+        <div className="wrap sec sec--top">
         <div className="chips" role="group" aria-label="Show">
           {tabs.map(([id, name]) => (
             <button key={id} type="button" className="chip" aria-pressed={cat === id} onClick={() => setCat(id)}>{name}</button>
           ))}
         </div>
         <Plates key={cat} slots={list} first={6} />
+        </div>
       </section>
     </>
   )

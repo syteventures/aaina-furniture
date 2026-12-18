@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 /**
- * Lets the browser fetch the display font from the HTML, before any CSS or JS runs.
+ * Lets the browser fetch the fonts from the HTML, before any CSS or JS runs.
  * (Each page's main photo is preloaded by React itself: eager images with fetchPriority="high".)
  */
 function preloadFont() {
@@ -11,8 +11,10 @@ function preloadFont() {
     transformIndexHtml: {
       order: 'post',
       handler(_html, ctx) {
-        const font = ctx.bundle && Object.keys(ctx.bundle).find((f) => /instrument-serif-latin-400-normal-.*\.woff2$/.test(f))
-        return font ? [{ tag: 'link', injectTo: 'head', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${font}`, crossorigin: '' } }] : []
+        // The latin files every page paints with: display serif, text serif and the sans.
+        const want = /(instrument-serif-latin-400-normal|newsreader-latin-opsz-normal|hanken-grotesk-latin-wght-normal)-.*\.woff2$/
+        const fonts = ctx.bundle ? Object.keys(ctx.bundle).filter((f) => want.test(f)) : []
+        return fonts.map((f) => ({ tag: 'link', injectTo: 'head', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: '' } }))
       },
     },
   }

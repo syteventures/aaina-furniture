@@ -13,7 +13,7 @@ export default function About() {
   return (
     <>
       <PageHead kicker="Aaina means mirror" title="About Aaina" aside={<Photo slot="showroom-1" ratio={3 / 2} eager open={false} sizes="(min-width: 1024px) 44vw, 92vw" />}>
-        <p>Aaina Furniture is a furniture showroom and wholesale dealer. Sofas, beds, dining tables, chairs, wardrobes and cupboards stand on the floor, so you can see them properly before you decide.</p>
+        <p>Aaina Furniture is a showroom and wholesale dealer for wooden and steel furniture in Kondhwa, Pune. Sofas, beds, dining tables, chairs, wardrobes and cupboards stand on the floor, so you can see them properly before you decide. We also do modular kitchens.</p>
         <p className="phead__note">The name means mirror. A good room reflects the people who live in it.</p>
       </PageHead>
 

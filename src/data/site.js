@@ -9,17 +9,21 @@ export const site = {
   url: 'https://aaina-furniture.vercel.app', // change once the real domain is live
 
   // Phone shown on the page, e.g. '+91 98765 43210'
-  phone: '',
+  phone: '+91 98504 06910',
   // Digits only, country code first, e.g. '919876543210'. Powers every WhatsApp button.
-  whatsapp: '',
+  whatsapp: '918149891295',
+  whatsappShown: '+91 81498 91295',
   // Address lines, e.g. ['Shop 4, Example Road', 'City 411001']
-  address: [],
+  address: ['Sr No. 16/1B, Sherya Height', 'Opposite Sai Series, Kondhwa', 'Pune, Maharashtra 411048'],
   // Google Maps: "Share > Embed a map" gives an iframe src. Paste only the src URL.
-  mapsEmbed: '',
+  mapsEmbed: 'https://www.google.com/maps?q=AAINA+FURNITURE,+Sherya+Height,+Kondhwa,+Pune+411048&output=embed',
   // Google Maps share link (opens directions)
-  mapsLink: '',
+  mapsLink: 'https://share.google/RMLvz4hrgdwtiP6cP',
   // Opening hours rows, e.g. [{ day: 'Monday to Saturday', time: '10:00 am to 9:00 pm' }]
-  hours: [],
+  hours: [
+    { day: 'Monday to Saturday', time: '10:00 am to 10:00 pm' },
+    { day: 'Sunday', time: '10:30 am to 10:00 pm' },
+  ],
   social: { instagram: '', facebook: '' },
   // Add ONLY genuine customer words, e.g. [{ quote: '...', name: 'Name, Area' }]. Shown on the About page.
   reviews: [],

@@ -39,7 +39,6 @@ export function useReveal(ref) {
     let dead = false
     loadAnim().then(({ gsap, ScrollTrigger }) => {
       if (dead || !ref.current) return
-      const once = (el) => ({ trigger: el, start: "top 90%", once: true })
       const off = []
       ctx = gsap.context(() => {
         // Pinned scenes first, so everything below them is measured with their pin space.
@@ -55,6 +54,15 @@ export function useReveal(ref) {
           // Only the photo in front and its two neighbours take clicks; the ones turned edge-on are too thin to aim at.
           const aim = (i) => items.forEach((el, j) => { const d = Math.abs(j - i); el.inert = Math.min(d, n - d) > 1 })
           aim(0)
+          // The name is set letter by letter so each change can roll through a mask.
+          const letters = (t) => name.replaceChildren(...[...t].map((ch) => {
+            const s = document.createElement("span")
+            s.className = "wheel__ch"
+            s.textContent = ch === " " ? "\u00a0" : ch
+            return s
+          }))
+          letters(name.textContent)
+          let swap = null
           const pick = () => {
             const r = gsap.getProperty(spin, "rotationY") + gsap.getProperty(ring, "rotationY")
             const i = ((Math.round(r / step) % n) + n) % n
@@ -63,21 +71,39 @@ export function useReveal(ref) {
             items[i].classList.add("is-on")
             on = i
             aim(i)
-            name.textContent = items[i].dataset.name
-            line.textContent = items[i].dataset.line
-            gsap.fromTo([name, line], { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, ease: EASE, stagger: 0.05, overwrite: true })
+            const { name: t, line: l } = items[i].dataset
+            swap?.kill()
+            swap = gsap.timeline()
+              .to(name.children, { yPercent: -110, duration: 0.3, ease: "power2.in", stagger: 0.012, overwrite: true }, 0)
+              .to(line, { opacity: 0, y: -6, duration: 0.25, ease: "power2.in", overwrite: true }, 0)
+              .add(() => {
+                letters(t)
+                line.textContent = l
+                gsap.fromTo(name.children, { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: EASE, stagger: 0.03 })
+                gsap.fromTo(line, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.9, ease: EASE, delay: 0.1, overwrite: true })
+              })
           }
           // Already turning as it comes into view, then pinned while it turns through every collection.
-          gsap.fromTo(spin, { rotationY: -step * 1.5 }, { rotationY: 0, ease: "none", onUpdate: pick, scrollTrigger: { trigger: sec, start: "top bottom", end: "top top", scrub: 0.8 } })
-          gsap.to(ring, { rotationY: step * (n - 1), ease: "none", onUpdate: pick, scrollTrigger: { trigger: sec, start: "top top", end: () => "+=" + innerHeight * 2.2, pin: true, scrub: 0.8, snap: { snapTo: 1 / (n - 1), duration: { min: 0.2, max: 0.6 }, delay: 0.1, ease: "power2.inOut" }, invalidateOnRefresh: true } })
+          gsap.fromTo(spin, { rotationY: -step * 1.5 }, { rotationY: 0, ease: "none", onUpdate: pick, scrollTrigger: { trigger: sec, start: "top bottom", end: "top top", scrub: 1.2 } })
+          gsap.to(ring, { rotationY: step * (n - 1), ease: "none", onUpdate: pick, scrollTrigger: { trigger: sec, start: "top top", end: () => "+=" + innerHeight * 2.6, pin: true, scrub: 1.2, snap: { snapTo: 1 / (n - 1), duration: { min: 0.5, max: 1.1 }, delay: 0.12, ease: "power3.inOut" }, invalidateOnRefresh: true } })
         })
 
-        gsap.utils.toArray("[data-reveal]").forEach((el) => {
-          // When done, the clip is handed back to CSS so hover frames can use it.
-          const done = () => { el.classList.add("is-in"); gsap.set(el, { clearProps: "clipPath" }) }
-          gsap.fromTo(el, { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 1.2, ease: EASE, scrollTrigger: once(el), onComplete: done })
-          const media = el.querySelector(".photo__media")
-          if (media && !el.hasAttribute("data-parallax")) gsap.fromTo(media, { scale: 1.15 }, { scale: 1, duration: 1.6, ease: EASE, scrollTrigger: once(el) })
+        // One batched trigger per photo; tweens are only made when photos come into view,
+        // and photos arriving together open one after another.
+        const reveals = gsap.utils.toArray("[data-reveal]")
+        const zoom = (el) => !el.hasAttribute("data-parallax") && el.querySelector(".photo__media")
+        gsap.set(reveals, { clipPath: "inset(0 0 100% 0)" })
+        reveals.forEach((el) => { const m = zoom(el); if (m) gsap.set(m, { scale: 1.15 }) })
+        ScrollTrigger.batch(reveals, {
+          start: "top 90%",
+          once: true,
+          onEnter: (els) => els.forEach((el, k) => {
+            // When done, the clip is handed back to CSS so hover frames can use it.
+            const done = () => { el.classList.add("is-in"); gsap.set(el, { clearProps: "clipPath" }) }
+            gsap.to(el, { clipPath: "inset(0 0 0% 0)", duration: 1.2, ease: EASE, delay: k * 0.08, onComplete: done })
+            const m = zoom(el)
+            if (m) gsap.to(m, { scale: 1, duration: 1.6, ease: EASE, delay: k * 0.08 })
+          }),
         })
         gsap.utils.toArray("[data-parallax] .photo__media").forEach((m) => {
           gsap.fromTo(m, { yPercent: -5 }, { yPercent: 5, ease: "none", scrollTrigger: { trigger: m.parentElement, start: "top bottom", end: "bottom top", scrub: true } })
