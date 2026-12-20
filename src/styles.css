@@ -521,6 +521,8 @@ html.menu-open { overflow: hidden; }
 .footer a:hover { color: var(--acc); }
 .footer__contact { grid-column: 1 / -1; }
 .footer__base { grid-column: 1 / -1; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--mute); }
+.footer__base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; }
+.footer__base .syte-credit { margin-left: -0.25em; }
 @media (min-width: 1024px) {
   .footer { padding-top: 6rem; }
   .footer__grid { grid-template-columns: repeat(12, 1fr); row-gap: 4rem; }

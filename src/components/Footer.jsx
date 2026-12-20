@@ -3,6 +3,7 @@ import { Link } from '../lib/router'
 import { pages } from './Nav'
 import { Mark } from './Logo'
 import Roll from './Roll'
+import SyteCredit from './SyteCredit'
 import { site, categories, hasPhone, hasWhatsApp, telHref, waHref } from '../data/site'
 
 export default function Footer() {
@@ -29,7 +30,7 @@ export default function Footer() {
             <li><Link to="/visit">Opening hours and directions</Link></li>
           </ul>
         </div>
-        <p className="footer__base">&copy; {new Date().getFullYear()} {site.name}</p>
+        <div className="footer__base"><p>&copy; {new Date().getFullYear()} {site.name}</p><SyteCredit site="aaina" /></div>
       </div>
     </footer>
   )
